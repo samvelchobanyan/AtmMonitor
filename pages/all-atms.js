@@ -64,7 +64,8 @@ class AllAtmsPage extends DynamicElement {
                                         city="${atm.city}" 
                                         district="${atm.district}" 
                                         address="${atm.address}" 
-                                        data-working="${atm.connection_status_id}" 
+                                        connection-status="${atm.connection_status_id}"
+                                        data-working="${atm.working_status_id}"
                                         data-lat="${atm.latitude}" 
                                         data-lng="${atm.longitude}">
                                       </atm-item>

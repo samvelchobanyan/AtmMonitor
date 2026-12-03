@@ -68,6 +68,7 @@ class HeaderCustom extends DynamicElement {
                 "/all-atms",
                 "/failures",
                 "/segments",
+                "/users",
             ];
 
             // check this way to detect atms detail page as well

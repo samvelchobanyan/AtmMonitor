@@ -3,6 +3,7 @@ import { store } from "../core/store/store.js";
 import { memoryStore } from "../core/memory-store.js";
 import { pollingService } from "../core/polling-service.js";
 import { BASE_PATH } from "../core/config.js";
+import { isAdmin } from "../core/router.js";
 
 class SideBar extends DynamicElement {
     constructor() {
@@ -23,7 +24,8 @@ class SideBar extends DynamicElement {
         // Set initial active state
         this.updateActiveState();
 
-        this.setupPolling();
+        // Admin has no notifications: the bell is not shown to them
+        if (!isAdmin()) this.setupPolling();
     }
 
     addGlobalEventListeners() {
@@ -293,6 +295,13 @@ class SideBar extends DynamicElement {
                     segmentsItem.classList.add("active");
                 }
                 break;
+            case "/users":
+                const usersItem = this.querySelector('a[href="users"]');
+
+                if (usersItem) {
+                    usersItem.classList.add("active");
+                }
+                break;
         }
     }
 
@@ -332,21 +341,33 @@ class SideBar extends DynamicElement {
     }
 
     template() {
+        // Admin sees only User Management; the rest of the menu is for other users
+        const admin = isAdmin();
+
         return /* html */ `
             <aside class="sidebar">
-                <div class="sidebar__toggle sidebar-toggle"><i class="icon icon-chevrons-right"></i></div>
+                ${admin ? "" : `<div class="sidebar__toggle sidebar-toggle"><i class="icon icon-chevrons-right"></i></div>`}
                 <div class="sidebar__top">
                     <div class="sidebar__logo">
                         <img src="assets/img/logo-sm.svg" alt="" />
                         <img src="assets/img/logo.png" alt="" />
                     </div>
+                    ${admin ? "" : `
                     <div class="notification">
                         <a href="./notifications">
                             <i class="icon icon-bell"></i>
                             <div class="notification__count"></div>
                         <a>
-                    </div>
+                    </div>`}
                 </div>
+                ${admin ? `
+                <div class="sidebar__nav">
+                    <a href="users" class="sidebar__item">
+                        <!-- the icon font has no user icon; this is Feather's "user", the set the font's icons come from -->
+                        <i class="icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></i>
+                        <span>Օգտատերերի կառավարում</span>
+                    </a>
+                </div>` : `
                 <div class="sidebar__nav">
                     <a href="./home" class="sidebar__item"> <i class="icon icon-grid"></i><span>Ամփոփ</span> </a>
                     <div class="sidebar__section">
@@ -368,7 +389,7 @@ class SideBar extends DynamicElement {
                     <a href="journal" class="sidebar__item"> <i class="icon icon-clipboard"></i><span>Մատյան</span> </a>
                 </div>
                     <a href="all-atms" class="sidebar__item"> <i class="icon icon-atm"></i><span>Բանկոմատ ցուցակ</span> </a>
-                    <a href="segments" class="sidebar__item"> <i class="icon icon-segment"></i><span>Սեգմենտների ցուցակ</span> </a>
+                    <a href="segments" class="sidebar__item"> <i class="icon icon-segment"></i><span>Սեգմենտների ցուցակ</span> </a>`}
                 <div class="sidebar__bottom">
                     <button id="logout-btn" class="btn btn_logout">
                         <i class="icon icon-log-out"></i>

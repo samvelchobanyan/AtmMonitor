@@ -86,7 +86,7 @@ class LoginPage extends DynamicElement {
 
         try {
             const response = await api.post(
-                `/account/login?login=${username}&password=${password}`
+                `/account/login?${new URLSearchParams({ login: username, password })}`
             );
 
             // { success: true, data: { token, firstName, lastName } }
@@ -97,17 +97,18 @@ class LoginPage extends DynamicElement {
             const token = response.data.token;
             sessionStorage.setItem("auth_token", token);
 
-            if (response.data.firstName || response.data.lastName) {
-                sessionStorage.setItem(
-                    "auth_user",
-                    JSON.stringify({
-                        firstName: response.data.firstName || "",
-                        lastName: response.data.lastName || "",
-                    })
-                );
+            // saved even without a name, so the role is never lost
+            sessionStorage.setItem(
+                "auth_user",
+                JSON.stringify({
+                    firstName: response.data.firstName || "",
+                    lastName: response.data.lastName || "",
+                    // role ID (1 = admin), read by isAdmin() in core/router.js
+                    role: response.data.role || "",
+                })
+            );
 
-                window.dispatchEvent(new Event("auth_success"));
-            }
+            window.dispatchEvent(new Event("auth_success"));
 
             const nextAttr = this.getAttribute("next") || "";
             const next = nextAttr && nextAttr.startsWith("/") ? nextAttr : "/home";

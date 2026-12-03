@@ -46,6 +46,17 @@ function mountComponent(tagName, title = null, query = {}, route = null, icon = 
     );
 }
 
+// The role ID is saved at login (pages/login-page.js); 1 is "admin" in GET /account/roles
+const ADMIN_ROLE_ID = 1;
+
+export function isAdmin() {
+    try {
+        return JSON.parse(sessionStorage.getItem("auth_user"))?.role === ADMIN_ROLE_ID;
+    } catch (e) {
+        return false;
+    }
+}
+
 export function startRouter() {
     page.base(BASE_PATH);
 
@@ -70,6 +81,10 @@ export function startRouter() {
             const target = pathname + (ctx.querystring ? `?${ctx.querystring}` : "");
             return page.redirect(`/signin?next=${encodeURIComponent(target)}`);
         }
+
+        // Admin sees only User Management; other users never see it
+        if (isAdmin() && pathname !== "/users") return page.redirect("/users");
+        if (!isAdmin() && pathname === "/users") return page.redirect("/home");
 
         next();
     });
@@ -227,6 +242,14 @@ export function startRouter() {
             await import("../pages/segments-page.js");
         }
         mountComponent("segments-page", "Սեգմենտների ցուցակ", ctx.query, "/segments");
+    });
+
+    // — User Management (admin only, see the guard above)
+    page("/users", async (ctx) => {
+        if (!customElements.get("users-page")) {
+            await import("../pages/users-page.js");
+        }
+        mountComponent("users-page", "Օգտատերերի կառավարում", ctx.query, "/users");
     });
 
     page();

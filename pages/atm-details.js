@@ -7,6 +7,7 @@ import "../components/ui/atmItem.js";
 import "../components/ui/infoItem.js";
 import "../components/dynamic/simpleTable.js";
 import "../components/dynamic/simpleGrid.js";
+import "../components/dynamic/outage-comments.js";
 import { formatDate } from "../core/utils/date-transformer.js";
 
 class AtmDetails extends DynamicElement {
@@ -26,9 +27,9 @@ class AtmDetails extends DynamicElement {
 
     onConnected() {
         this.atmId = this.getAttribute("id");
+        this.atmInfoRequest = this.fetchAtmInfoData();
         this.fetchAtm();
         this.fetchEncashmentsInfocardData();
-        this.fetchAtmInfoData();
     }
 
     onAfterRender() {
@@ -315,6 +316,8 @@ class AtmDetails extends DynamicElement {
             const response = await this.fetchData(
                 `/atm/my-profile?atmId=${this.atmId}&StartDate=${today}`
             );
+            // the template (outage comments) and setHeaderInfo read this.atmInfo
+            await this.atmInfoRequest;
 
             this.setState({
                 summary: response.data,
@@ -333,6 +336,8 @@ class AtmDetails extends DynamicElement {
 
         let pageTitle = document.querySelector("#title");
         pageTitle.textContent = `ATM #${atm.name}`;
+        // full name on hover when the header shortens a long one with …
+        pageTitle.title = pageTitle.textContent;
 
         // set to header correct connection status
         let connectionStatusEl = document.querySelector("#connection_status");
@@ -457,6 +462,20 @@ class AtmDetails extends DynamicElement {
               <span class="atm-item__value">${balanceInfo.address}</span>
             </div>
           </div>
+
+          ${
+              // comments only while the ATM is not working; "1" = working, as in setHeaderInfo
+              this.atmInfo.working_status_id != "1"
+                  ? `<div class="row">
+                <div class="column sm-12">
+                    <div class="container">
+                        <container-top icon="icon-message" title="Մեկնաբանություններ"></container-top>
+                        <outage-comments atm-id="${this.atmId}"></outage-comments>
+                    </div>
+                </div>
+            </div>`
+                  : ""
+          }
 
             <div class="row">
                 <div class="column sm-12">

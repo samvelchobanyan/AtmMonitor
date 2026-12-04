@@ -25,6 +25,10 @@
     }
     &__title {
         @extend %flex;
+        // takes the room left of the right-hand block; a longer title ends with … (see #title)
+        flex: 1;
+        min-width: 0;
+        margin-right: rem(16);
 
         .h1-font {
             &:last-child:not(:only-child) {
@@ -35,8 +39,22 @@
         }
 
         #title-text {
-            display: flex;
-            gap: 8px;
+            @extend %flex;
+            @extend %align-middle;
+            gap: rem(8);
+            min-width: 0;
+        }
+
+        #title {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #info {
+            width: rem(36);
+            height: rem(36);
+            flex-shrink: 0;
         }
     }
     &__right {

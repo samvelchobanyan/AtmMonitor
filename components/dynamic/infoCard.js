@@ -1,6 +1,7 @@
 import { DynamicElement } from "../../core/dynamic-element.js";
 import { api } from "../../core/api-client.js";
 import "./list-view.js";
+import "./outage-comments.js";
 
 const observedAttrs = ["value", "duration"];
 class InfoCard extends DynamicElement {
@@ -167,9 +168,12 @@ class InfoCard extends DynamicElement {
         } else if (endpoint === "/dashboard/not-working-atms") {
             modalTitle = "Չաշխատող";
 
+            // the card holds the link and the comments; comments stay outside the <a>, because a click
+            // inside a link closes the popup (see below). On the comments: 5.5rem lines them up with the
+            // text (72px icon + 16px margin); cursor/user-select undo the card's pointer and no-select
             itemTemplate = `
-            <a href="atms/{{atm_id}}">
-                <div class="atm-item">
+            <div class="atm-item" style="flex-direction:column">
+            <a href="atms/{{atm_id}}" class="flex">
                     <div class="atm-item__icon">
                         <img src="assets/img/atm-icon.svg" alt="ATM Icon"/>
                     </div>
@@ -184,9 +188,9 @@ class InfoCard extends DynamicElement {
                             </div>
                             <div><span class="atm-item__label">Անսարքություն՝</span> <span class="atm-item__value">{{device_type_name}}</span></div>
                     </div>
-                </div>
             </a>
-           
+            <outage-comments collapsed atm-id="{{atm_id}}" style="display:block; margin:12px 0 0 5.5rem; cursor:auto; user-select:text"></outage-comments>
+            </div>
         `;
         } else {
             itemTemplate = `

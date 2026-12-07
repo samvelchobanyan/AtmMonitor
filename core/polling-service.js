@@ -33,6 +33,17 @@ class PollingService {
     console.log(`[PollingService] Registered poller "${pollerId}" (${intervalMs}ms)`);
   }
 
+  // Change the URL a poller calls (e.g. when a filter changes); the next poll uses it
+  setEndpoint(pollerId, endpoint) {
+    const poller = this.pollers.get(pollerId);
+    if (!poller) {
+      console.warn(`[PollingService] Cannot set endpoint for unknown poller "${pollerId}"`);
+      return;
+    }
+
+    poller.endpoint = endpoint;
+  }
+
   subscribe(pollerId, callback) {
     const poller = this.pollers.get(pollerId);
     if (!poller) {
@@ -73,7 +84,10 @@ class PollingService {
       
       poller.isFetching = true;
       try {
-        const data = await api.get(poller.endpoint);
+        const endpoint = poller.endpoint;
+        const data = await api.get(endpoint);
+        // The endpoint changed while waiting (e.g. filter changed): skip this old answer
+        if (endpoint !== poller.endpoint) return;
         // Call all subscribers with the data
         poller.callbacks.forEach(callback => {
           try {

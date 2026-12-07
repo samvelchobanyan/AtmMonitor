@@ -2,6 +2,7 @@ import { ContainerTop } from "../components/ui/containerTop.js";
 import { LineChart } from "../components/ui/lineChart.js";
 import { DynamicElement } from "../core/dynamic-element.js";
 import { pollingService } from "../core/polling-service.js";
+import { store } from "../core/store/store.js";
 import "../components/dynamic/chartComponent.js";
 import "../components/dynamic/modal-popup.js";
 import "../components/static/changeIndicator.js";
@@ -22,6 +23,7 @@ class AtmsDashboard extends DynamicElement {
         this.commentsData = [];
         this.worktimeChart = null;
         this.transactionsAmountChart = null;
+        this.latestSummaryUrl = null;
     }
 
     onConnected() {
@@ -32,6 +34,10 @@ class AtmsDashboard extends DynamicElement {
     setupPolling() {
         // Register top-stats polling endpoint
         pollingService.register("topStats", "/dashboard/top-stats", 2000);
+
+        // register() keeps the old URL when coming back to the dashboard, so always set the current filter
+        const { selectedRegion, selectedCity } = store.getState();
+        pollingService.setEndpoint("topStats", this.topStatsUrl(selectedRegion, selectedCity));
 
         // Subscribe to polling updates
         this.unsubscribeTopStats = pollingService.subscribe("topStats", (data, error) => {
@@ -47,6 +53,17 @@ class AtmsDashboard extends DynamicElement {
                 // For now, just logging so you can see it's working
             }
         });
+    }
+
+    topStatsUrl(region, city) {
+        const queryString = new URLSearchParams();
+
+        if (region) queryString.append("province", region);
+
+        if (city) queryString.append("city", city);
+
+        let url = `/dashboard/top-stats?${queryString}`;
+        return url.endsWith("?") ? url.slice(0, -1) : url;
     }
 
     updateTopStats(data) {
@@ -68,6 +85,8 @@ class AtmsDashboard extends DynamicElement {
     onStoreChange(storeState) {
         const region = storeState.selectedRegion;
         const city = storeState.selectedCity;
+        pollingService.setEndpoint("topStats", this.topStatsUrl(region, city));
+
         if (region !== this.state.selectedRegion || city !== this.state.selectedCity) {
             this.fetchSummary(region, city);
         }
@@ -82,15 +101,19 @@ class AtmsDashboard extends DynamicElement {
 
         let url = `/dashboard/summary?${queryString}`;
         url = url.endsWith("?") ? url.slice(0, -1) : url;
+        this.latestSummaryUrl = url;
 
         try {
             const response = await this.fetchData(url);
+            // A newer filter was requested while waiting: skip this old answer
+            if (url !== this.latestSummaryUrl) return;
             this.setState({
                 selectedRegion: region,
                 selectedCity: city,
                 summary: response.data,
             });
         } catch (err) {
+            if (url !== this.latestSummaryUrl) return;
             console.error("❌ Error fetching summary:", err);
             this.setState({ summary: null });
         }
